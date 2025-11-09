@@ -1,0 +1,46 @@
+name: Renaiscent-Bionexus-Frontend-Static-Web-App-CICD
+
+trigger:
+    branches:
+        include:
+            - main
+
+pool:
+    vmImage: "ubuntu-latest"
+
+variables:
+    - group: "renaiscent-bionexus-frontend-secrets"
+
+stages:
+    - stage: BuildAndDeploy
+      displayName: "Build and Deploy Frontend"
+      jobs:
+          - job: BuildAndDeployJob
+            displayName: "Build and Deploy Frontend"
+            steps:
+                - checkout: self
+                  submodules: true
+                  lfs: false
+
+                - task: NodeTool@0
+                  inputs:
+                      versionSpec: "18.x"
+                  displayName: "Setup Node.js"
+
+                - script: |
+                      npm ci
+                  displayName: "Install dependencies"
+
+                - script: |
+                      npm run build
+                  displayName: "Build application"
+
+                - task: AzureStaticWebApp@0
+                  inputs:
+                      azure_static_web_apps_api_token: "$(AZURE_STATIC_WEB_APPS_API_TOKEN)"
+                      repo_token: "$(System.AccessToken)"
+                      action: "upload"
+                      app_location: "/"
+                      api_location: ""
+                      output_location: "dist"
+                  displayName: "Deploy to Azure Static Web App"
